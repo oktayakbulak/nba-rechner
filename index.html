@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NBA Over/Under Rechner</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mu:#667085;--bd:#e1e4ea;--ov:#0a7d4b;--un:#b4331f;--ac:#2456d8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#171b22;--tx:#e8ebf0;--mu:#8b93a1;--bd:#2a303a;--ov:#3ddc97;--un:#ff7b6b;--ac:#7aa2ff}}
+:root[data-theme="dark"]{--bg:#0e1116;--card:#171b22;--tx:#e8ebf0;--mu:#8b93a1;--bd:#2a303a;--ov:#3ddc97;--un:#ff7b6b;--ac:#7aa2ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1020px;margin:0 auto;padding:18px 14px 48px}
+h1{font-size:23px;margin:0 0 2px}h2{font-size:16px;margin:0 0 8px}
+.s,.note{color:var(--mu);font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.tabs{display:flex;gap:6px;margin:12px 0}
+.tabs button{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
+button.g{background:transparent;color:var(--ac);border:1px solid var(--bd)}
+button.x{background:transparent;color:var(--un);padding:4px 8px}
+input,select,textarea{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:5px 7px;font:inherit;font-size:14px}
+input[type=number]{width:78px}
+textarea{width:100%;height:90px;font:12px ui-monospace,Menlo,monospace}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap;font-size:14px}
+th{color:var(--mu);font-size:12px}
+td.n,th.n{text-align:right}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;font-size:13px;border:1px solid}
+.OVER{color:var(--ov)}.UNDER{color:var(--un)}.PASS{color:var(--mu)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.row label{font-size:12px;color:var(--mu);display:block}
+.pos{color:var(--ov)}.neg{color:var(--un)}
+.hide{display:none}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.sub button{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}.sub button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:4px}
+.kc{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:12px 14px}
+.kc span{font-size:12px;color:var(--mu);display:block}.kc b{font-size:24px;display:block;line-height:1.25}.kc small{color:var(--mu);font-size:12px}
+@media(max-width:640px){.kpis{grid-template-columns:1fr 1fr}}
+.inj{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.inj{grid-template-columns:1fr}}
+tr.det td{white-space:normal;background:var(--bg)}
+tbody tr:hover td{background:var(--bg)}tr.det:hover td{background:var(--bg)}
+h2{font-size:17px}
+</style>
+</head>
+<body>
+<main>
+<h1>🏀 NBA Over/Under Rechner</h1>
+<div class="s">Ablauf: 1) Team-Daten, 2) Spiele &amp; Prognose, 3) eigene Wetten eintragen und auswerten. Alles bleibt in deinem Browser gespeichert.</div>
+<div class="tabs"><button data-t="t1" class="on">1 Team-Daten</button><button data-t="t2">2 Spiele &amp; Tipps</button><button data-t="t3">3 Wetten</button><button data-t="t4">Einstellungen</button></div>
+
+<section id="t1" class="card">
+<h2>Team-Daten (pro 100 Ballbesitze)</h2>
+<div class="row" style="margin:8px 0"><div><label>Excel-Datei laden (.xlsx, gleiches Format wie dein Export)</label><input type="file" id="xl" accept=".xlsx"></div><button class="g" id="ld">Mitgelieferte Daten (Saison 2026/27) laden</button><span id="xm" class="note"></span></div>
+<div class="sub" id="ds"></div><div class="note" id="dsn"></div>
+<div class="note">Pace, Offensive Rating, Defensive Rating, z. B. von NBA.com/stats (Advanced) oder Basketball-Reference. Oder unten viele Zeilen auf einmal einfügen.</div>
+<div class="tw"><table><thead><tr><th>Team</th><th class="n">Pace</th><th class="n">ORtg</th><th class="n">DRtg</th></tr></thead><tbody id="tb"></tbody></table></div>
+<h2 style="margin-top:14px">Schnell einfügen</h2>
+<div class="note">Eine Zeile pro Team: Kürzel oder Name, Pace, ORtg, DRtg (Komma oder Tab getrennt), z. B. BOS,99.2,119.5,111.0</div>
+<textarea id="bulk" placeholder="BOS,99.2,119.5,111.0"></textarea>
+<div style="margin-top:6px"><button id="bb">Übernehmen</button> <span id="bm" class="note"></span></div>
+</section>
+
+<section id="t2" class="hide">
+<div class="card"><h2>Spiele</h2>
+<div class="tw"><table><thead><tr><th>Heim</th><th>Gast</th><th>Markt</th><th class="n">Linie</th><th>B2B Heim</th><th>B2B Gast</th><th>Verletzungen Heim</th><th>Verletzungen Gast</th><th></th></tr></thead><tbody id="gb"></tbody></table></div>
+<div style="margin-top:8px"><button id="ag">+ Spiel hinzufügen</button></div>
+<div class="note" style="margin-top:6px">B2B = Team spielt am zweiten Tag in Folge. Verletzungen: Klicke auf die Schaltfläche und trage pro fehlendem Spieler seine Punkte pro Spiel (PPG) und die Zahl der Spiele ein, die er bisher schon verpasst hat. Fehlt er erst seit heute (0), wirkt der volle Abzug. Je länger er fehlt, desto mehr steckt schon in Letzte 5, Letzte 10 und Saison, und desto kleiner wird der Abzug. „Fraglich“ zählt mit 50 %.</div></div>
+<div class="card"><h2>Prognose</h2>
+<div class="tw"><table><thead><tr><th>Spiel</th><th>Markt</th><th class="n">Linie</th><th class="n">Punkte Heim</th><th class="n">Punkte Gast</th><th class="n">Projektion</th><th class="n">Diff</th><th class="n">Edge</th><th>Tipp</th><th></th></tr></thead><tbody id="rb"></tbody></table></div>
+<div class="note" style="margin-top:6px">Edge = Modell-Wahrscheinlichkeit minus Break-even der Standardquote (Einstellungen). Tipp erst ab Mindest-Edge. Team-Total rechnet mit Std.-Abw. × 0,72 (Annahme). 1. Halbzeit und 1. Viertel folgen, sobald die Daten da sind. Keine Gewinngarantie. Wetten kann süchtig machen, setze nur, was du verlieren kannst.</div></div>
+<div class="card"><h2>Gespeicherte Prognosen</h2>
+<div class="note" id="px" style="margin-bottom:8px"></div>
+<div class="tw"><table><thead><tr><th>Datum</th><th>Spiel</th><th>Markt</th><th class="n">Linie</th><th class="n">Projektion</th><th class="n">Diff</th><th class="n">Edge</th><th>Tipp</th><th class="n">Endstand</th><th>Ergebnis</th><th></th></tr></thead><tbody id="sp"></tbody></table></div>
+<div class="note" style="margin-top:6px">Beim Team-Total trägst du die Punkte des Teams ein, bei Total die Gesamtpunktzahl.</div></div>
+</section>
+
+<section id="t3" class="hide">
+<div class="card"><h2>Übersicht</h2>
+<div class="row" style="margin-bottom:12px"><div><label>Zeitraum</label><select id="pf"><option value="all">Alle</option><option value="today">Heute</option><option value="week">Diese Woche</option><option value="lweek">Letzte Woche</option><option value="month">Dieser Monat</option><option value="lmonth">Letzter Monat</option><option value="year">Dieses Jahr</option><option value="pick">Bestimmter Monat</option><option value="range">Eigener Zeitraum</option></select></div><div id="fm" class="hide"><label>Monat</label><input type="month" id="pm"></div><div id="fr" class="hide"><div class="row"><div><label>Von</label><input type="date" id="pa"></div><div><label>Bis</label><input type="date" id="pb"></div></div></div></div>
+<div class="kpis"><div class="kc"><span>Wetten</span><b id="k1">0</b><small id="k1s">–</small></div><div class="kc"><span>Stake</span><b id="k2">0</b><small id="k2s">–</small></div><div class="kc"><span>Gewinn/Verlust</span><b id="k3">0</b><small id="k3s">–</small></div><div class="kc"><span>Trefferquote</span><b id="k4">–</b><small id="k4s">–</small></div></div>
+<div class="note" id="kx" style="margin-top:8px"></div></div>
+<div class="card"><h2>Neue Wette</h2>
+<div class="row"><div><label>Datum</label><input type="date" id="md"></div><div><label>Einsatz</label><input type="number" id="ms" value="10"></div><div><label>Gesamtquote (optional)</label><input type="number" id="mo" step="0.01" placeholder="automatisch"></div></div>
+<div id="ml" style="margin:8px 0"></div>
+<div id="mpay" style="margin:6px 0;font-weight:600"></div>
+<button class="g" id="mal">+ Tipp hinzufügen</button> <button id="msv">Wette speichern</button> <span class="note" id="mmsg"></span>
+<div class="note" style="margin-top:6px">1 Tipp = Einzelwette, ab 2 Tipps = Kombiwette (Quoten werden multipliziert). Quote als Dezimalquote, z. B. 1.87. Markt und Total wählst du pro Tipp. Die Gesamtquote nur eintragen, wenn dein Anbieter eine andere ausweist.</div></div>
+<div class="card"><h2>Wettenliste</h2>
+<div class="tw"><table><thead><tr><th>Datum</th><th>Wette</th><th class="n">Gesamtquote (dez.)</th><th class="n">Einsatz</th><th class="n">Auszahlung</th><th>Status</th><th class="n">Gewinn</th><th></th></tr></thead><tbody id="bt"></tbody></table></div>
+<div class="note" style="margin-top:6px">Pro Tipp wählst du gewonnen, verloren oder Push. Kombi: ein verlorener Tipp = ganze Wette verloren, ein Push-Tipp zählt mit Quote 1,00. Gewinn = Einsatz × (Gesamtquote − 1), Verlust = −Einsatz.</div></div>
+</section>
+
+<section id="t4" class="hide card">
+<h2>Einstellungen</h2>
+<div class="row">
+<div><label>Heimvorteil (Pkt gesamt)</label><input type="number" id="hca" step="0.5"></div>
+<div><label>B2B-Abzug pro Team</label><input type="number" id="b2b" step="0.5"></div>
+<div><label>Std.-Abw. Total</label><input type="number" id="sd" step="0.5"></div>
+<div><label>Mindest-Edge (%)</label><input type="number" id="me" step="0.5"></div>
+<div><label>Standardquote (Break-even)</label><input type="number" id="qd" step="0.01"></div>
+<div><label>Verletzungs-Faktor</label><input type="number" id="ik" step="0.05"></div>
+<div><label>Saisonspiele bisher (ca.)</label><input type="number" id="gp"></div>
+</div>
+<h2 style="margin-top:14px">Gewichtung der Datenquellen (%)</h2>
+<div class="row"><div><label>Heim/Auswärts-Split</label><input type="number" id="wl"></div><div><label>Letzte 10</label><input type="number" id="w10"></div><div><label>Saison gesamt</label><input type="number" id="ws"></div><div><label>Letzte 5</label><input type="number" id="w5"></div><div class="note" id="wsum"></div></div>
+<div class="note" style="margin-top:8px">Pro Team werden Pace, ORtg und DRtg aus diesen Quellen gewichtet gemischt. Heim/Auswärts nutzt beim Heimteam die Heimwerte, beim Gastteam die Auswärtswerte. Fehlt eine Quelle, verteilt sich ihr Gewicht auf die übrigen. Da der Heimvorteil schon im Split steckt, bleibt der Heimvorteil oben meist bei 0. Standard: B2B −1,5, Std.-Abw. 18, Mindest-Edge 3 %. Standardquote: Der Edge wird gegen diese Quote gerechnet (1.91 entspricht 52,4 % Break-even). Verletzungs-Faktor: Anteil der PPG eines fehlenden Spielers, der dem Team im Schnitt an Punkten fehlt (Annahme 0,2, bitte mit der Zeit anhand deiner Daten kalibrieren). Saisonspiele: wird für die Frage genutzt, wie viel einer Abwesenheit schon in den Saisonwerten steckt.</div>
+<div style="margin-top:10px"><button class="g" id="reset">Alle Daten löschen</button></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const TEAMS={ATL:"Atlanta Hawks",BOS:"Boston Celtics",BKN:"Brooklyn Nets",CHA:"Charlotte Hornets",CHI:"Chicago Bulls",CLE:"Cleveland Cavaliers",DAL:"Dallas Mavericks",DEN:"Denver Nuggets",DET:"Detroit Pistons",GSW:"Golden State Warriors",HOU:"Houston Rockets",IND:"Indiana Pacers",LAC:"LA Clippers",LAL:"Los Angeles Lakers",MEM:"Memphis Grizzlies",MIA:"Miami Heat",MIL:"Milwaukee Bucks",MIN:"Minnesota Timberwolves",NOP:"New Orleans Pelicans",NYK:"New York Knicks",OKC:"Oklahoma City Thunder",ORL:"Orlando Magic",PHI:"Philadelphia 76ers",PHX:"Phoenix Suns",POR:"Portland Trail Blazers",SAC:"Sacramento Kings",SAS:"San Antonio Spurs",TOR:"Toronto Raptors",UTA:"Utah Jazz",WAS:"Washington Wizards"};
+const K=Object.keys(TEAMS),$=id=>document.getElementById(id);
+const DEF={teams:{},games:[],bets:[],p:{hca:0,b2b:1.5,sd:18,me:3,qd:1.91,ik:0.2,gp:23},w:{loc:60,l10:15,s:20,l5:5},stake:10,preds:[]};
+let S=JSON.parse(JSON.stringify(DEF));
+try{const r=localStorage.getItem("nbaou2");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+Object.keys(S.teams).forEach(k=>{const t=S.teams[k];if(t&&t.p!=null)S.teams[k]={season:{p:t.p,o:t.o,d:t.d}}});
+S.p=Object.assign({},DEF.p,S.p);S.games.forEach(g=>{g.mk=g.mk||"Total";g.ih=g.ih||[];g.ia=g.ia||[]});
+const save=()=>{try{localStorage.setItem("nbaou2",JSON.stringify(S))}catch(e){}};
+const num=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)?null:n};
+const opts=sel=>K.map(k=>`<option value="${k}"${k===sel?" selected":""}>${k} ${TEAMS[k]}</option>`).join("");
+function cdf(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+function prob(o){o=num(o);if(o===null)return null;if(Math.abs(o)>=100)return o<0?-o/(-o+100):100/(o+100);return o>1?1/o:null}
+function pay(o){o=num(o);return Math.abs(o)>=100?(o<0?100/-o:o/100):o-1}
+
+// Tabs
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["t1","t2","t3","t4"].forEach(t=>$(t).classList.toggle("hide",t!==b.dataset.t))});
+
+// Teams
+function drawTeams(){$("tb").innerHTML=K.map(k=>{const t=(S.teams[k]||{})[DS]||{};return `<tr><td>${k} <span class="note">${TEAMS[k]}</span></td>${["p","o","d"].map(f=>`<td class="n"><input type="number" step="0.1" data-k="${k}" data-f="${f}" value="${t[f]??""}"></td>`).join("")}</tr>`}).join("");
+}
+const DSN={season:"Saison gesamt",home:"Heimspiele",away:"Auswärtsspiele",l10:"Letzte 10",l5:"Letzte 5"};let DS="season";
+function drawDS(){$("ds").innerHTML=Object.keys(DSN).map(k=>`<button class="${k===DS?"on":""}" data-d="${k}">${DSN[k]}</button>`).join("");$("dsn").textContent="Du trägst gerade ein: "+DSN[DS]+". Es gibt 5 Datensätze pro Team; fehlende werden bei der Gewichtung übersprungen."}
+$("ds").onclick=e=>{const d=e.target.dataset.d;if(d){DS=d;drawDS();drawTeams()}};
+function blend(k,role){const t=S.teams[k]||{},W=S.w,sets=[[role,W.loc],["l10",W.l10],["season",W.s],["l5",W.l5]];let sw=0,n=0,r={p:0,o:0,d:0};sets.forEach(([s,w])=>{const x=t[s];if(x&&x.p!=null&&x.o!=null&&x.d!=null&&w>0){sw+=w;n++;r.p+=w*x.p;r.o+=w*x.o;r.d+=w*x.d}});if(!sw)return null;r.p/=sw;r.o/=sw;r.d/=sw;r.n=n;return r}
+$("tb").oninput=e=>{const i=e.target,k=i.dataset.k;if(!k)return;S.teams[k]=S.teams[k]||{};const o=S.teams[k][DS]=S.teams[k][DS]||{};const v=num(i.value);if(v===null)delete o[i.dataset.f];else o[i.dataset.f]=v;save();calc()};
+$("bb").onclick=()=>{let n=0;$("bulk").value.split(/\r?\n/).forEach(l=>{const c=l.split(/[,\t;]/).map(x=>x.trim());if(c.length<4)return;const key=K.find(k=>k===c[0].toUpperCase()||TEAMS[k].toLowerCase()===c[0].toLowerCase()||TEAMS[k].split(" ").pop().toLowerCase()===c[0].toLowerCase());const p=num(c[1]),o=num(c[2]),d=num(c[3]);if(key&&p!==null&&o!==null&&d!==null){(S.teams[key]=S.teams[key]||{})[DS]={p,o,d};n++}});save();$("bm").textContent=n+" Teams übernommen.";drawTeams();calc()};
+
+// Games
+const MKS=["Total","Team-Total Heim","Team-Total Gast","1. Halbzeit","1. Viertel"];
+const mkOpts=sel=>MKS.map(m=>`<option${m===sel?" selected":""}>${m}</option>`).join("");
+const tdy=()=>new Date().toISOString().slice(0,10);
+const pk=r=>tdy()+"|"+r.name+"|"+r.mk+"|"+r.line;
+function injList(g,s,i){const L=g[s==="h"?"ih":"ia"],at=(j,q)=>`data-i="${i}" data-s="${s}" data-j="${j}" data-q="${q}"`;
+return `<div><b>${s==="h"?g.h:g.a}</b> <span class="note">${s==="h"?"Heim":"Gast"}</span>${L.map((x,j)=>`<div class="row" style="margin:6px 0"><div><label>Spieler</label><input type="text" ${at(j,"n")} value="${esc(x.n||"")}" style="width:130px"></div><div><label>PPG</label><input type="number" step="0.1" ${at(j,"ppg")} value="${x.ppg??""}" style="width:70px"></div><div><label>Spiele verpasst</label><input type="number" min="0" ${at(j,"m")} value="${x.m??0}" style="width:70px"></div><div><label>Status</label><select ${at(j,"st")}><option value="o"${x.st!=="f"?" selected":""}>fällt aus</option><option value="f"${x.st==="f"?" selected":""}>fraglich (50 %)</option></select></div><button class="x" data-ri="${i}" data-s="${s}" data-j="${j}" aria-label="Spieler entfernen">✕</button></div>`).join("")}<button class="g" data-ai="${i}" data-s="${s}" style="margin-top:4px">+ Spieler</button></div>`}
+function drawGames(){$("gb").innerHTML=S.games.map((g,i)=>{const lb=L=>L.length?L.length+(L.length>1?" Spieler":" Spieler"):"keine";return `<tr data-i="${i}"><td><select data-f="h">${opts(g.h)}</select></td><td><select data-f="a">${opts(g.a)}</select></td><td><select data-f="mk">${mkOpts(g.mk)}</select></td><td class="n"><input type="number" step="0.5" data-f="line" value="${g.line??""}"></td><td><input type="checkbox" data-f="hb"${g.hb?" checked":""}></td><td><input type="checkbox" data-f="ab"${g.ab?" checked":""}></td><td><button class="g" data-tg="${i}">${lb(g.ih)}</button></td><td><button class="g" data-tg="${i}">${lb(g.ia)}</button></td><td><button class="x" data-del="${i}" aria-label="Spiel entfernen">✕</button></td></tr>`+(g.open?`<tr class="det"><td colspan="9"><div class="inj">${injList(g,"h",i)}${injList(g,"a",i)}</div></td></tr>`:"")}).join("")}
+$("ag").onclick=()=>{S.games.push({h:"BOS",a:"LAL",mk:"Total",line:null,hb:false,ab:false,ih:[],ia:[],open:false});save();drawGames();calc()};
+$("gb").onchange=$("gb").oninput=e=>{const t=e.target;
+if(t.dataset.q){const q=t.dataset.q,L=S.games[+t.dataset.i][t.dataset.s==="h"?"ih":"ia"][+t.dataset.j];L[q]=(q==="n"||q==="st")?t.value:num(t.value);save();calc();return}
+const tr=t.closest("tr");if(!tr||!t.dataset.f)return;const g=S.games[+tr.dataset.i];g[t.dataset.f]=t.type==="checkbox"?t.checked:(t.tagName==="SELECT"?t.value:num(t.value));save();if(t.dataset.f==="h"||t.dataset.f==="a")drawGames();calc()};
+$("gb").onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset,side=g=>g[d.s==="h"?"ih":"ia"];
+if(d.del!==undefined)S.games.splice(+d.del,1);
+else if(d.tg!==undefined){const g=S.games[+d.tg];g.open=!g.open}
+else if(d.ai!==undefined)side(S.games[+d.ai]).push({n:"",ppg:null,m:0,st:"o"});
+else if(d.ri!==undefined)side(S.games[+d.ri]).splice(+d.j,1);
+else return;save();drawGames();calc()};
+
+// Verletzungen: Abzug in Punkten fuer ein Team
+function injAdj(list){const W=S.w,GP=S.p.gp||23,tw=(W.loc+W.l10+W.s+W.l5)||1;let sum=0;
+(list||[]).forEach(x=>{const ppg=num(x.ppg),m=Math.max(0,num(x.m)||0);if(ppg===null)return;const pr=x.st==="f"?0.5:1;
+const fr=(W.loc*Math.min(1,m/GP)+W.l10*Math.min(1,m/10)+W.s*Math.min(1,m/GP)+W.l5*Math.min(1,m/5))/tw;
+sum+=ppg*S.p.ik*pr*(1-fr)});return -sum}
+
+// Calc
+let R=[];
+function calc(){
+const P=S.p;R=[];
+S.games.forEach((g,i)=>{
+const name=`${g.h} vs ${g.a}`,h=blend(g.h,"home"),a=blend(g.a,"away");
+if(g.h===g.a||g.line==null||!h||!a||[h.p,h.o,h.d,a.p,a.o,a.d].some(v=>v==null)){R.push({name,mk:g.mk,miss:g.h===g.a?"Gleiches Team":(g.line==null?"Linie fehlt":"Team-Daten fehlen")});return}
+if(g.mk==="1. Halbzeit"||g.mk==="1. Viertel"){R.push({name,mk:g.mk,miss:"Daten für diesen Markt fehlen noch"});return}
+const pace=(h.p+a.p)/2,iH=injAdj(g.ih),iA=injAdj(g.ia);
+const ph=pace/100*(h.o+a.d)/2+P.hca/2-P.b2b*(g.hb?1:0)+iH,pa=pace/100*(a.o+h.d)/2+P.hca/2-P.b2b*(g.ab?1:0)+iA;
+const proj=g.mk==="Team-Total Heim"?ph:g.mk==="Team-Total Gast"?pa:ph+pa,sd=g.mk==="Total"?P.sd:P.sd*0.72;
+const imp=1/P.qd,m=P.me/100,po=1-cdf((g.line-proj)/sd),pu=1-po,eo=po-imp,eu=pu-imp;
+let pick="PASS";if(eo>=m&&eo>=eu)pick="OVER";else if(eu>=m)pick="UNDER";
+R.push({name,mk:g.mk,line:g.line,ph,pa,proj,diff:proj-g.line,edge:Math.max(eo,eu),pick,inj:[iH,iA]});
+});
+$("rb").innerHTML=R.length?R.map((r,i)=>{if(r.miss)return `<tr><td>${r.name}</td><td>${r.mk}</td><td colspan="8" class="note">${r.miss}</td></tr>`;
+const saved=S.preds.some(p=>p.k===pk(r)),iv=(r.inj[0]||r.inj[1])?` <span class="note">(Verl. ${r.inj[0].toFixed(1)} / ${r.inj[1].toFixed(1)})</span>`:"";
+return `<tr><td>${r.name}${iv}</td><td>${r.mk}</td><td class="n">${r.line.toFixed(1)}</td><td class="n">${r.ph.toFixed(1)}</td><td class="n">${r.pa.toFixed(1)}</td><td class="n">${r.proj.toFixed(1)}</td><td class="n">${r.diff>0?"+":""}${r.diff.toFixed(1)}</td><td class="n">${(r.edge*100).toFixed(1)}%</td><td><span class="pill ${r.pick}">${r.pick}</span></td><td>${saved?`<span class="note">✓ gespeichert</span>`:`<button class="g" data-sv="${i}">Speichern</button>`}</td></tr>`}).join(""):`<tr><td colspan="10" class="note">Füge oben ein Spiel hinzu.</td></tr>`;
+}
+$("rb").onclick=e=>{const i=e.target.dataset.sv;if(i===undefined)return;const r=R[+i];S.preds.push({k:pk(r),di:tdy(),d:new Date().toLocaleDateString("de-DE"),n:r.name,mk:r.mk,line:r.line,proj:r.proj,diff:r.diff,edge:r.edge,pick:r.pick,fin:null});save();calc();drawPreds()};
+
+// Gespeicherte Prognosen
+function drawPreds(){let n=0,hit=0;
+$("sp").innerHTML=S.preds.map((p,i)=>{let st="–",cls="";
+if(p.fin!=null&&p.pick!=="PASS"){if(p.fin===p.line)st="Push";else{const ok=(p.fin>p.line)===(p.pick==="OVER");st=ok?"Treffer":"Fehlschlag";cls=ok?"pos":"neg";n++;if(ok)hit++}}
+return `<tr><td>${p.d}</td><td>${esc(p.n)}</td><td>${p.mk}</td><td class="n">${p.line.toFixed(1)}</td><td class="n">${p.proj.toFixed(1)}</td><td class="n">${p.diff>0?"+":""}${p.diff.toFixed(1)}</td><td class="n">${(p.edge*100).toFixed(1)}%</td><td><span class="pill ${p.pick}">${p.pick}</span></td><td class="n"><input type="number" step="1" data-pi="${i}" value="${p.fin??""}" placeholder="Endstand" style="width:90px"></td><td class="${cls}">${st}</td><td><button class="x" data-pd="${i}" aria-label="Prognose löschen">✕</button></td></tr>`}).reverse().join("")||`<tr><td colspan="11" class="note">Noch keine Prognosen gespeichert.</td></tr>`;
+$("px").textContent=n?`Trefferquote der Prognosen: ${hit} von ${n} (${(hit/n*100).toFixed(0)} %)`:"Trage nach dem Spiel den Endstand ein, dann wird die Prognose ausgewertet.";}
+$("sp").onchange=e=>{const i=e.target.dataset.pi;if(i===undefined)return;S.preds[+i].fin=num(e.target.value);save();drawPreds()};
+$("sp").onclick=e=>{const d=e.target.dataset.pd;if(d===undefined)return;S.preds.splice(+d,1);save();drawPreds();calc()};
+
+// Bets
+
+// Settings
+[["hca","hca"],["b2b","b2b"],["sd","sd"],["me","me"],["qd","qd"],["ik","ik"],["gp","gp"]].forEach(([id,k])=>{$(id).value=S.p[k];$(id).oninput=e=>{const v=num(e.target.value);if(v!==null){S.p[k]=v;save();calc()}}});
+$("reset").onclick=()=>{if($("reset").dataset.c){S=JSON.parse(JSON.stringify(DEF));save();location.reload()}else{$("reset").dataset.c=1;$("reset").textContent="Wirklich löschen? Nochmal klicken."}};
+function wsum(){const s=S.w.loc+S.w.l10+S.w.s+S.w.l5;$("wsum").textContent="Summe: "+s+"% "+(s===100?"✓":"(wird automatisch auf 100 % normiert)")}
+[["wl","loc"],["w10","l10"],["ws","s"],["w5","l5"]].forEach(([id,k])=>{$(id).value=S.w[k];$(id).oninput=e=>{const v=num(e.target.value);if(v!==null&&v>=0){S.w[k]=v;save();wsum();calc()}}});wsum();
+const EMB={season:{HOU:[121.9,112.5,97.0],SAS:[118.4,107.5,98.75],LAL:[118.1,112.1,99.03],MEM:[117.4,110.4,98.66],CLE:[116.6,116.7,99.8],MIA:[116.5,115.3,101.5],POR:[116.1,109.7,99.93],TOR:[115.3,113.8,97.28],MIN:[114.9,105.4,100.54],BOS:[114.4,105.9,96.68],PHI:[114.4,112.6,99.15],DEN:[114.4,115.7,98.65],PHX:[114.2,115.0,98.08],OKC:[114.1,112.2,98.73],NYK:[113.7,110.6,95.59],DET:[112.8,107.2,97.72],CHI:[112.7,118.0,101.71],ATL:[112.5,109.5,102.02],DAL:[111.8,112.6,99.55],BKN:[111.8,119.7,98.3],GSW:[111.4,112.6,98.94],NOP:[111.4,117.6,100.78],IND:[111.3,113.7,100.93],ORL:[111.1,112.7,96.72],WAS:[110.1,117.0,98.77],LAC:[109.9,116.0,99.08],MIL:[109.6,118.4,100.52],UTA:[107.2,114.2,99.94],CHA:[106.6,115.1,95.43],SAC:[106.3,119.0,100.02]},home:{HOU:[122.4,110.3,95.85],PHI:[115.3,112.2,99.31],SAS:[116.3,105.0,99.08],GSW:[116.3,105.3,98.61],MIN:[113.7,103.8,100.62],LAL:[119.6,112.9,99.76],MIA:[121.1,116.7,102.0],BOS:[115.8,104.9,97.59],CLE:[118.2,116.1,99.8],DAL:[112.7,108.2,99.32],NYK:[114.4,108.8,96.04],POR:[113.7,108.0,99.95],DET:[111.4,107.6,97.35],OKC:[114.1,106.9,99.61],PHX:[115.3,114.9,98.54],ATL:[115.9,115.4,101.78],MEM:[117.5,111.2,98.87],CHA:[109.8,118.9,95.45],CHI:[116.4,117.7,100.24],DEN:[115.1,118.4,100.13],LAC:[113.5,113.9,99.32],MIL:[109.8,117.8,100.96],NOP:[111.1,115.2,101.49],TOR:[116.8,110.3,95.55],IND:[106.2,111.7,98.94],WAS:[111.1,117.8,99.67],UTA:[108.3,115.9,99.18],BKN:[109.3,121.2,98.5],ORL:[106.1,114.2,97.29],SAC:[106.9,118.7,99.19]},away:{MEM:[117.3,109.7,98.5],LAL:[116.8,111.4,98.42],ORL:[113.9,111.8,96.42],ATL:[110.0,105.1,102.2],DET:[114.0,106.7,98.05],MIN:[116.4,107.6,100.45],PHI:[113.2,113.1,98.95],POR:[118.0,111.2,99.92],SAS:[121.0,110.9,98.33],BOS:[113.5,106.6,96.04],DEN:[113.7,114.8,97.62],MIA:[111.4,113.8,100.95],BKN:[113.4,118.7,98.17],DAL:[110.9,117.4,99.8],HOU:[121.3,115.5,98.67],IND:[115.5,115.0,102.67],NYK:[112.9,112.8,95.06],OKC:[114.1,115.8,98.12],CHI:[108.6,118.4,103.35],PHX:[112.6,115.3,97.48],TOR:[113.6,117.5,99.2],WAS:[109.2,116.3,98.0],CLE:[114.8,117.4,99.8],NOP:[111.8,120.6,99.87],UTA:[106.1,112.4,100.77],GSW:[106.0,120.5,99.3],CHA:[102.6,110.4,95.4],LAC:[106.5,118.1,98.86],MIL:[109.3,119.2,99.95],SAC:[105.4,119.5,101.38]},l10:{MIA:[122.4,114.6,100.05],HOU:[126.1,116.3,96.5],MIN:[113.4,106.5,99.65],PHI:[119.0,116.6,98.0],LAL:[113.9,109.9,97.29],ORL:[114.6,110.3,95.0],SAS:[116.7,108.7,98.5],ATL:[110.0,107.1,100.45],CHI:[116.8,113.5,99.36],DET:[111.2,107.4,96.1],MEM:[115.2,110.3,96.3],NYK:[112.7,113.0,95.55],POR:[112.7,108.1,99.05],DAL:[108.7,115.3,98.9],DEN:[112.9,116.3,99.71],PHX:[114.6,112.2,97.68],BOS:[110.9,106.2,96.75],CLE:[117.6,120.3,99.95],IND:[112.1,115.2,100.7],MIL:[114.6,116.4,100.8],UTA:[110.2,111.3,99.2],BKN:[114.7,125.7,96.6],GSW:[102.9,115.1,97.7],NOP:[111.4,114.0,99.07],OKC:[116.0,116.8,98.7],TOR:[116.2,116.2,94.22],WAS:[112.7,121.0,97.67],CHA:[113.4,116.3,94.22],LAC:[109.0,116.4,97.45],SAC:[105.4,118.6,98.7]},l5:{HOU:[124.9,109.9,94.7],CHI:[115.8,113.6,97.4],DET:[109.8,100.4,95.8],MIA:[113.7,111.2,99.8],MIN:[114.8,109.0,100.0],PHI:[110.5,107.6,97.1],POR:[113.4,107.4,99.8],ATL:[110.5,106.3,98.5],BOS:[112.9,107.7,98.0],BKN:[114.3,117.8,94.7],DAL:[110.1,111.9,99.0],GSW:[107.1,108.2,98.1],IND:[114.0,113.5,99.8],LAL:[112.7,108.1,96.3],MIL:[113.6,113.2,98.4],ORL:[109.0,108.3,93.7],SAS:[117.6,111.8,99.3],MEM:[107.1,106.5,95.4],NOP:[112.7,112.6,99.33],TOR:[119.8,115.9,96.4],UTA:[106.6,112.0,100.5],CHA:[117.4,118.5,92.9],CLE:[112.9,121.2,98.0],DEN:[106.5,116.1,99.2],LAC:[107.7,111.7,97.8],NYK:[113.8,118.2,97.7],OKC:[115.3,119.0,96.8],PHX:[110.5,113.3,96.0],WAS:[111.9,120.5,97.3],SAC:[104.8,119.9,99.5]}};
+function applyData(m){let n=0;for(const ds in m)for(const k in m[ds]){const[o,d,p]=m[ds][k];(S.teams[k]=S.teams[k]||{})[ds]={o,d,p};n++}save();drawTeams();calc();return n}
+function nameKey(n){n=String(n).trim().toLowerCase();return K.find(k=>TEAMS[k].toLowerCase()===n||k.toLowerCase()===n)}
+$("ld").onclick=()=>{$("xm").textContent=applyData(EMB)+" Werte geladen."};
+$("xl").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const wb=XLSX.read(rd.result,{type:"array"}),m={},se=wb.SheetNames.filter(s=>/^\d{4}_\d{2}$/.test(s)).sort();wb.SheetNames.forEach(sn=>{const ds=/Last_5/i.test(sn)?"l5":/Last_10/i.test(sn)?"l10":/Home/i.test(sn)?"home":/Away/i.test(sn)?"away":sn===se[se.length-1]?"season":null;if(!ds)return;const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1}),hi=rows.findIndex(r=>r[0]==="TEAM");if(hi<0)return;const h=rows[hi],ci=c=>h.indexOf(c);m[ds]={};rows.slice(hi+1).forEach(r=>{const k=nameKey(r[0]||""),o=num(r[ci("OffRtg")]),d=num(r[ci("DefRtg")]),p=num(r[ci("PACE")]);if(k&&o!==null&&d!==null&&p!==null)m[ds][k]=[o,d,p]})});const n=applyData(m);$("xm").textContent=n+" Werte geladen ("+Object.keys(m).join(", ")+")."}catch(err){$("xm").textContent="Datei nicht lesbar."}};rd.readAsArrayBuffer(f)};
+if(!Object.keys(S.teams).length)applyData(EMB);
+fetch("data.json?"+Date.now()).then(r=>r.ok?r.json():Promise.reject()).then(j=>{const n=applyData(j.data);$("xm").textContent="Automatisch geladen ("+n+" Werte). Stand: "+j.updated}).catch(()=>{});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function dec(o){o=num(o);if(o===null)return null;if(Math.abs(o)>=100)return o<0?1+100/-o:1+o/100;return o>1?o:null}
+function legsOf(b){return b.legs||[{n:`${b.n} ${b.pick} ${b.line}`,o:b.odds,r:b.fin==null?"":(b.fin===b.line?"p":((b.fin>b.line)===(b.pick==="OVER")?"w":"l")),auto:1}]}
+function evalBet(b){const L=legsOf(b);let lost=false,open=false,prod=1,pushAll=true;L.forEach(l=>{const d=dec(l.o)||1;if(l.r==="l")lost=true;else if(!l.r)open=true;else if(l.r==="w"){prod*=d;pushAll=false}});const all=L.reduce((p,l)=>p*(dec(l.o)||1),1),ov=b.ov?dec(b.ov):null,anyP=L.some(l=>l.r==="p"),use=ov&&!anyP,tot=use?ov:all;if(lost)return{s:"l",p:-b.stake,d:tot,L};if(open)return{s:"o",p:null,d:tot,pot:b.stake*(tot-1),L};if(pushAll)return{s:"p",p:0,d:tot,L};return{s:"w",p:b.stake*((use?ov:prod)-1),d:tot,L}}
+$("bt").onchange=e=>{const t=e.target,b=S.bets[+t.dataset.bi];if(!b)return;if(t.dataset.fin!==undefined)b.fin=num(t.value);else if(t.dataset.lr!==undefined)b.legs[+t.dataset.lr].r=t.value;save();drawBets()};
+$("bt").onclick=e=>{const d=e.target.dataset.bd;if(d===undefined)return;S.bets.splice(+d,1);save();drawBets()};
+let ML=[{n:"",o:"-110"}];
+$("ml").onclick=e=>{const d=e.target.dataset.ld;if(d===undefined)return;ML.splice(+d,1);drawML()};
+function drawBets(){let nA=0,stA=0,nS=0,w=0,lc=0,pl=0,op=0;const sc={e:[0,0],k:[0,0]};
+$("bt").innerHTML=S.bets.map((b,i)=>{if(!inR(b))return"";const r=evalBet(b),combo=r.L.length>1;
+nA++;stA+=b.stake;
+if(r.s==="o")op++;else{nS++;pl+=r.p;if(r.s==="w")w++;if(r.s==="l")lc++;const g=sc[combo?"k":"e"];g[0]++;g[1]+=r.p}
+const lg=r.L.map((l,j)=>`<div><span class="note">${esc(l.mk||b.mk||"Total")}:</span> ${esc(l.n)} <span class="note">@ ${(dec(l.o)||0).toFixed(2)}</span> `+(l.auto?`<input type="number" data-bi="${i}" data-fin value="${b.fin??""}" placeholder="Endstand" style="width:90px">`:`<select data-bi="${i}" data-lr="${j}"><option value="">offen</option><option value="w"${l.r==="w"?" selected":""}>gewonnen</option><option value="l"${l.r==="l"?" selected":""}>verloren</option><option value="p"${l.r==="p"?" selected":""}>Push</option></select>`)+`</div>`).join("");
+const lab={o:"offen",w:"Gewonnen",l:"Verloren",p:"Push"}[r.s],cls=r.s==="w"?"pos":r.s==="l"?"neg":"";
+const gain=r.p===null?`<span class="note">mögl. +${r.pot.toFixed(2)}</span>`:(r.p>0?"+":"")+r.p.toFixed(2);
+const pay=r.s==="o"?`<span class="note">mögl. ${(b.stake*r.d).toFixed(2)}</span>`:(r.s==="l"?0:r.s==="p"?b.stake:b.stake+r.p).toFixed(2);
+return `<tr><td>${b.d}</td><td><span class="note">${combo?"Kombi ("+r.L.length+")":"Einzel"}</span>${lg}</td><td class="n">${r.d.toFixed(2)}</td><td class="n">${b.stake}</td><td class="n">${pay}</td><td class="${cls}">${lab}</td><td class="n ${cls}">${gain}</td><td><button class="x" data-bd="${i}" aria-label="Eintrag löschen">✕</button></td></tr>`}).join("")||`<tr><td colspan="8" class="note">Keine Wetten im gewählten Zeitraum.</td></tr>`;
+$("k1").textContent=nA;$("k1s").textContent=nA?(op?`${op} offen`:"alle abgerechnet"):"–";
+$("k2").textContent=stA.toFixed(2);$("k2s").textContent=nA?`Ø ${(stA/nA).toFixed(2)} pro Wette`:"–";
+const k3=$("k3");k3.textContent=(pl>0?"+":"")+pl.toFixed(2);k3.className=pl>0?"pos":pl<0?"neg":"";$("k3s").textContent=nS?`${nS} abgerechnet`:"–";
+$("k4").textContent=w+lc?(w/(w+lc)*100).toFixed(0)+" %":"–";$("k4s").textContent=w+lc?`${w} von ${w+lc}`:"–";
+$("kx").textContent=`Einzelwetten: ${sc.e[0]} (${sc.e[1].toFixed(2)}) · Kombiwetten: ${sc.k[0]} (${sc.k[1].toFixed(2)})`}
+function payPrev(){const st=num($("ms").value)||0;let p=1,ok=true;ML.forEach(l=>{const d=dec(l.o);if(d===null)ok=false;else p*=d});const ov=num($("mo").value);if(ov&&dec(ov))p=dec(ov);$("mpay").textContent=ok&&st>0?`Gesamtquote ${p.toFixed(2)} · Auszahlung ${(st*p).toFixed(2)} · Gewinn ${(st*(p-1)).toFixed(2)}`:"Einsatz und Quote eintragen, um die Auszahlung zu sehen."}
+ML=[{mk:"Total",h:"BOS",a:"LAL",pick:"Over",line:"",o:""}];
+function drawML(){$("ml").innerHTML=ML.map((l,i)=>`<div class="row" style="margin-bottom:6px"><div><label>Markt</label><select data-l="mk" data-i="${i}">${MK.map(m=>`<option${l.mk===m?" selected":""}>${m}</option>`).join("")}</select></div><div><label>Heim</label><select data-l="h" data-i="${i}">${opts(l.h)}</select></div><div><label>Gast</label><select data-l="a" data-i="${i}">${opts(l.a)}</select></div><div><label>Tipp</label><select data-l="pick" data-i="${i}"><option${l.pick==="Over"?" selected":""}>Over</option><option${l.pick==="Under"?" selected":""}>Under</option></select></div><div><label>Total</label><input type="number" step="0.5" data-l="line" data-i="${i}" value="${l.line}" placeholder="222.5" style="width:90px"></div><div><label>Quote</label><input type="number" step="0.01" data-l="o" data-i="${i}" value="${l.o}" placeholder="1.87" style="width:90px"></div>${ML.length>1?`<button class="x" data-ld="${i}" aria-label="Tipp entfernen">✕</button>`:""}</div>`).join("");payPrev()}
+const mlin=e=>{const t=e.target,l=ML[+t.dataset.i];if(l&&t.dataset.l){l[t.dataset.l]=t.value;payPrev()}};
+$("ml").oninput=mlin;$("ml").onchange=mlin;$("ms").oninput=payPrev;$("mo").oninput=payPrev;
+$("mal").onclick=()=>{ML.push({mk:"Total",h:"BOS",a:"LAL",pick:"Over",line:"",o:""});drawML()};
+$("msv").onclick=()=>{const st=num($("ms").value),m=$("mmsg");if(!st||st<=0){m.textContent="Einsatz fehlt.";return}for(const l of ML){if(l.h===l.a){m.textContent="Heim und Gast müssen verschieden sein.";return}if(num(l.line)===null){m.textContent="Total fehlt.";return}if(dec(l.o)===null){m.textContent="Quote fehlt oder ist ungültig (z. B. 1.87).";return}}const ov=num($("mo").value);if($("mo").value&&dec(ov)===null){m.textContent="Gesamtquote ungültig.";return}S.bets.push({m:1,di:$("md").value||new Date().toISOString().slice(0,10),d:new Date($("md").value||Date.now()).toLocaleDateString("de-DE"),stake:st,ov:ov||null,legs:ML.map(l=>({n:`${l.a} @ ${l.h} · ${l.pick} ${num(l.line)}`,mk:l.mk,o:num(l.o),r:""}))});save();ML=[{mk:"Total",h:"BOS",a:"LAL",pick:"Over",line:"",o:""}];$("mo").value="";drawML();drawBets();m.textContent="Gespeichert."};
+const MK=["Total","Team-Total","1. Halbzeit","1. Viertel","Sonstiges"];
+let PF={m:"all"};
+function bdate(b){if(b.di)return new Date(b.di+"T00:00:00");const p=String(b.d).split(".");return p.length===3?new Date(+p[2],+p[1]-1,+p[0]):new Date(0)}
+function inR(b){const d=bdate(b),t=new Date();t.setHours(0,0,0,0);const m=PF.m;if(m==="all")return true;if(m==="today")return +d===+t;
+const wk=x=>{const y=new Date(x);y.setDate(y.getDate()-((y.getDay()+6)%7));return +y};
+if(m==="week")return wk(d)===wk(t);if(m==="lweek"){const y=new Date(t);y.setDate(y.getDate()-7);return wk(d)===wk(y)}
+if(m==="month")return d.getFullYear()===t.getFullYear()&&d.getMonth()===t.getMonth();
+if(m==="lmonth"){const y=new Date(t.getFullYear(),t.getMonth()-1,1);return d.getFullYear()===y.getFullYear()&&d.getMonth()===y.getMonth()}
+if(m==="year")return d.getFullYear()===t.getFullYear();
+if(m==="pick"){const v=$("pm").value;if(!v)return true;const q=v.split("-");return d.getFullYear()===+q[0]&&d.getMonth()===+q[1]-1}
+if(m==="range"){const a=$("pa").value,z=$("pb").value;if(a&&d<new Date(a+"T00:00:00"))return false;if(z&&d>new Date(z+"T00:00:00"))return false;return true}
+return true}
+$("pf").onchange=()=>{PF.m=$("pf").value;$("fm").classList.toggle("hide",PF.m!=="pick");$("fr").classList.toggle("hide",PF.m!=="range");drawBets()};
+["pm","pa","pb"].forEach(id=>$(id).onchange=drawBets);
+$("md").value=new Date().toISOString().slice(0,10);$("ms").value=S.stake;drawML();
+drawDS();drawTeams();drawGames();calc();drawBets();drawPreds();
+</script>
+</body>
+</html>
